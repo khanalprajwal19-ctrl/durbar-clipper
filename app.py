@@ -1,5 +1,5 @@
-# DURBAR CLIPPER - ULTIMATE - PeakCut + OpusClip + ClipDHLip + Clipie - RENDER FREE LIGHT VERSION
-import os, subprocess, gradio as gr, random, uuid, threading, traceback, re
+# DURBAR CLIPPER - RENDER FREE FINAL - PeakCut + OpusClip + ClipDHLip + Clipie - Ultra Light
+import os, subprocess, gradio as gr, random, uuid, threading, traceback
 from faster_whisper import WhisperModel
 
 print("Loading Faster-Whisper Tiny...")
@@ -63,7 +63,6 @@ def get_vf(content_type, ratio, fit_mode, srt, caption_style):
         if sub: vf += f",{sub}"
         return vf
 
-# ===== OPUSCLIP VIRALITY + PEAKCUT HOOK + CLIPDHLIP LOOP + CLIPIE TITLE =====
 def analyze_segment(text, start, duration, all_segments):
     t = text.lower().strip()
     words = t.split()
@@ -176,8 +175,7 @@ def process_job(job_id, url, content_type, ratio, caption_style, fit_mode, num_c
             JOBS[job_id] = {"status": f"❌ DOWNLOAD FAILED. Try another public video.\n{r1.stderr[-400:]}", "files": [], "report": ""}
             return
         duration = get_duration(video)
-        JOBS[job_id]["status"] = "🎙️ 2/3 Making Captions + Scoring Virality (OpusClip Style) + Finding Hooks (PeakCut Style)..."
-        # Faster-Whisper Transcribe - Light
+        JOBS[job_id]["status"] = "🎙️ 2/3 Making Captions + Scoring Virality..."
         segments_list, info = model.transcribe(video, beam_size=1)
         segments = [{"start": s.start, "end": s.end, "text": s.text} for s in segments_list]
         lang = info.language
@@ -199,7 +197,7 @@ def process_job(job_id, url, content_type, ratio, caption_style, fit_mode, num_c
                 if os.path.exists(out): outputs.append(out)
             JOBS[job_id] = {"status": f"✅ DONE! {len(outputs)} Clips (16:9)", "files": outputs, "report": ""}
             return
-        JOBS[job_id]["status"] = f"✂️ 3/3 Cutting {num_clips} Clips - PeakCut Hooks + OpusClip Virality + ClipDHLip Loop..."
+        JOBS[job_id]["status"] = f"✂️ 3/3 Cutting {num_clips} Clips - PeakCut Hooks + OpusClip Virality..."
         picked_info = pick_smart_clips(segments, duration, int(num_clips), int(clip_len))
         vf = get_vf(content_type, ratio, fit_mode, srt, caption_style)
         report_lines = [f"🔥 DURBAR CLIPPER REPORT - PeakCut + OpusClip + ClipDHLip + Clipie\n", f"Total: {len(picked_info)} Clips | {content_type} | {ratio} | {caption_style} | {caption_lang}\n", "--- POST IN THIS ORDER (Highest Score First) ---\n"]
@@ -216,10 +214,10 @@ def process_job(job_id, url, content_type, ratio, caption_style, fit_mode, num_c
                 report_lines.append(f"   Title: {info['title']}")
                 report_lines.append(f"   Hook: {info['text'][:80]}...")
                 report_lines.append(f"   Why Picked: {info['reasons']}")
-                report_lines.append(f"   Music To Add: {info['music']} (ClipDHLip Style)")
+                report_lines.append(f"   Music To Add: {info['music']}")
                 report_lines.append(f"   Time: {int(start//60)}:{int(start%60):02d} - File: {os.path.basename(out)}")
         report = "\n".join(report_lines)
-        JOBS[job_id] = {"status": f"✅ DONE! {len(outputs)}/{num_clips} Clips Ready | {content_type} | {ratio} | {caption_style} | {caption_lang} | PeakCut+OpusClip+ClipDHLip+Clipie | 🔔 NOTIFICATION SENT\n\nCheck Report Below For Titles + Virality Scores!", "files": outputs, "report": report}
+        JOBS[job_id] = {"status": f"✅ DONE! {len(outputs)}/{num_clips} Clips Ready | {content_type} | {ratio} | {caption_style} | {caption_lang} | PeakCut+OpusClip+ClipDHLip+Clipie", "files": outputs, "report": report}
     except Exception as e:
         JOBS[job_id] = {"status": f"❌ ERROR: {str(e)}", "files": [], "report": ""}
         print(traceback.format_exc())
@@ -229,7 +227,7 @@ def start_job(url, content_type, ratio, caption_style, fit_mode, num_clips, clip
         return "❌ Paste valid YouTube link", "", [], ""
     job_id = str(uuid.uuid4())[:8]
     threading.Thread(target=process_job, args=(job_id, url, content_type, ratio, caption_style, fit_mode, int(num_clips), int(clip_len)), daemon=True).start()
-    return f"🚀 JOB STARTED! ID: {job_id}\n\n{content_type} | {ratio} | {caption_style} | {fit_mode} | {num_clips} clips x {clip_len}s\n\nMode: PeakCut Hooks + OpusClip Virality + ClipDHLip Loop + Clipie Titles\nYou can go to WhatsApp now. Notification will come when done.", job_id, [], ""
+    return f"🚀 JOB STARTED! ID: {job_id}\n\n{content_type} | {ratio} | {caption_style} | {fit_mode} | {num_clips} clips x {clip_len}s\n\nMode: PeakCut Hooks + OpusClip Virality + ClipDHLip Loop + Clipie Titles", job_id, [], ""
 
 def check_job(job_id):
     if not job_id or job_id not in JOBS:
@@ -244,7 +242,7 @@ function checkForDone() {
   const texts = document.body.innerText;
   if (texts.includes('✅ DONE!') && !window._notified) {
     window._notified = true;
-    if (Notification.permission === 'granted') { new Notification('🔥 Durbar Clipper', {body: '✅ All Clips Ready! Tap to Download'}); }
+    if (Notification.permission === 'granted') { new Notification('🔥 Durbar Clipper', {body: '✅ All Clips Ready!'}); }
   }
   if (!texts.includes('✅ DONE!')) { window._notified = false; }
 }
@@ -269,23 +267,23 @@ with gr.Blocks(title="Durbar Clipper", theme=gr.themes.Soft(primary_hue="yellow"
         gr.Markdown("### 3️⃣ RATIO")
         ratio = gr.Radio(["9:16", "16:9", "1:1"], value="9:16", label="Ratio")
     with gr.Group():
-        gr.Markdown("### 4️⃣ CAPTIONS STYLE (PeakCut + OpusClip + Clipie + ClipDHLip)")
+        gr.Markdown("### 4️⃣ CAPTIONS STYLE")
         caption_style = gr.Radio(["PeakCut - Yellow Pop", "OpusClip - White Bold + Shadow", "Clipie - Clean Minimal", "MrBeast - Big Yellow", "ClipDHLip - Neon Hook", "No Captions"], value="PeakCut - Yellow Pop", label="Caption Style")
     with gr.Group():
         gr.Markdown("### 5️⃣ FIT")
         fit_mode = gr.Radio(["Blur Background (PeakCut Style)", "Black Background", "Follow Speaker (OpusClip Style)", "Fit - Full Frame"], value="Blur Background (PeakCut Style)", label="How to Fit Video in 9:16?")
     with gr.Group():
-        gr.Markdown("### 6️⃣ HOW MANY CLIPS? (OpusClip only gives 10, You get 30)")
+        gr.Markdown("### 6️⃣ HOW MANY CLIPS?")
         num_clips = gr.Slider(5, 30, value=20, step=1, label="How Many Clips?")
         clip_len = gr.Slider(15, 60, value=30, step=5, label="Clip Length (seconds)")
     btn = gr.Button("🚀 GENERATE VIRAL CLIPS IN BACKGROUND =", variant="primary", size="lg")
-    status = gr.Textbox(label="Status - You can leave app, notification will come", lines=5)
+    status = gr.Textbox(label="Status", lines=5)
     job_id_box = gr.Textbox(label="Your Job ID - Save This!")
     gr.Markdown("---\n### 🔄 Came Back From Notification? Paste Job ID")
     check_id = gr.Textbox(label="Paste Job ID")
     check_btn = gr.Button("CHECK STATUS & DOWNLOAD =")
     check_status = gr.Textbox(label="Job Status", lines=4)
-    report = gr.Textbox(label="🔥 VIRALITY REPORT - Titles + Scores + Music (Copy This For Posting)", lines=25)
+    report = gr.Textbox(label="🔥 VIRALITY REPORT - Titles + Scores + Music", lines=25)
     files = gr.File(label="Download Clips - Files Named By Virality Score", file_count="multiple")
     btn.click(start_job, inputs=[url, content_type, ratio, caption_style, fit_mode, num_clips, clip_len], outputs=[status, job_id_box, files, report])
     check_btn.click(check_job, inputs=[check_id], outputs=[check_status, files, report])
