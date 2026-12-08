@@ -1,8 +1,9 @@
-# DURBAR CLIPPER - ULTIMATE - PeakCut + OpusClip + ClipDHLip + Clipie - All In One
-import os, subprocess, whisper, gradio as gr, random, uuid, threading, traceback, re
+# DURBAR CLIPPER - ULTIMATE - PeakCut + OpusClip + ClipDHLip + Clipie - RENDER FREE LIGHT VERSION
+import os, subprocess, gradio as gr, random, uuid, threading, traceback, re
+from faster_whisper import WhisperModel
 
-print("Loading Whisper...")
-model = whisper.load_model("tiny")
+print("Loading Faster-Whisper Tiny...")
+model = WhisperModel("tiny", device="cpu", compute_type="int8")
 JOBS = {}
 
 def run(cmd):
@@ -34,7 +35,6 @@ def get_vf(content_type, ratio, fit_mode, srt, caption_style):
     else:
         target_w, target_h = 1080, 1920
         crop_part = f"crop=ih*9/16:ih"
-    # PeakCut + Opus Gaming
     if content_type == "🎮 Gaming - Facecam Top + Game Bottom":
         if ratio == "9:16":
             vf = f"split[a][b];[a]crop=iw:ih*0.35:0:0,scale=1080:672[cam];[b]crop=iw:ih*0.65:0:ih*0.35,scale=1080:1248[game];[cam][game]vstack=inputs=2"
@@ -42,12 +42,10 @@ def get_vf(content_type, ratio, fit_mode, srt, caption_style):
             return vf
         else:
             return f"{crop_part},scale={target_w}:{target_h}" + (f",{sub}" if sub else "")
-    # OpusClip Podcast - Follow Speaker
     if content_type == "🎙️ Podcast - Follow Speaker":
         base = f"crop=ih*9/16:ih:iw/2-ih*9/32:0,scale={target_w}:{target_h}" if fit_mode == "Follow Speaker" else f"crop=ih*9/16:ih,scale={target_w}:{target_h}"
         if sub: base += f",{sub}"
         return base
-    # PeakCut Blur
     if fit_mode == "Blur Background (PeakCut Style)":
         vf = f"split[a][b];[a]crop=ih*9/16:ih,scale={target_w}:{target_h},gblur=sigma=40[bg];[b]scale=-2:{target_h}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2"
         if sub: vf += f",{sub}"
@@ -71,16 +69,14 @@ def analyze_segment(text, start, duration, all_segments):
     words = t.split()
     if not words or len(words) < 8:
         return None
-    # Skip Intro/Outro - PeakCut Rule
     if start < 60 or start > duration - 60:
         return None
     intro_outro = ["welcome back","welcome to my channel","hey guys","hi guys","hello guys","like and subscribe","subscribe to my channel","bye bye","see you in next","thanks for watching","don't forget to subscribe","smash that like","in today's video"]
     for p in intro_outro:
         if p in t:
             return None
-    score = 50  # Base
+    score = 50
     reasons = []
-    # HOOK - PeakCut
     hook_words = ["what","why","how","wait","bro","oh my god","no way","i can't believe","did you see","look at this","insane","crazy","shocking","unbelievable","secret","exposed","caught","fight","viral"]
     for w in hook_words:
         if w in t:
@@ -93,7 +89,6 @@ def analyze_segment(text, start, duration, all_segments):
         score += 8; reasons.append("Exclamation / Energy")
     if any(x in t for x in ["haha","lol","ohhh","wow","damn","insane","crazy"]):
         score += 10; reasons.append("Reaction / Laugh")
-    # Energy - Words per second
     seg_dur = 5
     for s in all_segments:
         if s["text"].lower().strip() == t:
@@ -104,18 +99,14 @@ def analyze_segment(text, start, duration, all_segments):
         score += 10; reasons.append("Fast Talking / Excited")
     elif wps < 1.0:
         score -= 12; reasons.append("Slow / Boring")
-    # Emotion
     if any(x in t for x in ["love","hate","scared","afraid","angry","cry","crying","money","rich","famous"]):
         score += 8; reasons.append("Emotion / Story")
-    # Filler penalty
     fillers = t.count("umm") + t.count("uh") + t.count("like")
     if fillers > 3:
         score -= 12
-    # Perfect length
     if 15 <= len(words) <= 35:
         score += 6; reasons.append("Perfect Length")
     score = max(0, min(100, score))
-    # OpusClip Virality Label
     if score >= 85:
         label = "🔥 VIRAL - POST FIRST"
     elif score >= 70:
@@ -124,7 +115,6 @@ def analyze_segment(text, start, duration, all_segments):
         label = "😐 OK - POST IF NEEDED"
     else:
         label = "⏭️ SKIP - BORING"
-    # Clipie AI Title - Make title from first words
     clean = text.strip()
     first = clean[:45].strip()
     if "?" in clean:
@@ -138,7 +128,6 @@ def analyze_segment(text, start, duration, all_segments):
     else:
         title = first + " 👀"
     title = title.replace("\n"," ").strip()
-    # ClipDHLip Music Suggestion
     if any(x in t for x in ["funny","laugh","haha"]):
         music = "Funny Phonk / Meme Sound"
     elif any(x in t for x in ["cry","sad","emotional","love"]):
@@ -153,7 +142,7 @@ def pick_smart_clips(segments, duration, num_clips, clip_len):
     scored = []
     for seg in segments:
         a = analyze_segment(seg["text"], seg["start"], duration, segments)
-        if a and a["score"] >= 55:  # OpusClip: Only keep 55+ (skip boring)
+        if a and a["score"] >= 55:
             scored.append((a["score"], seg, a))
     scored = sorted(scored, key=lambda x: x[0], reverse=True)
     picked = []
@@ -164,7 +153,6 @@ def pick_smart_clips(segments, duration, num_clips, clip_len):
             picked_info.append((seg["start"], info))
         if len(picked) >= num_clips:
             break
-    # Fill if not enough - still skip intro/outro
     tries = 0
     while len(picked) < num_clips and tries < 100:
         tries += 1
@@ -189,12 +177,14 @@ def process_job(job_id, url, content_type, ratio, caption_style, fit_mode, num_c
             return
         duration = get_duration(video)
         JOBS[job_id]["status"] = "🎙️ 2/3 Making Captions + Scoring Virality (OpusClip Style) + Finding Hooks (PeakCut Style)..."
-        result = model.transcribe(video, fp16=False)
-        lang = result.get("language", "en")
+        # Faster-Whisper Transcribe - Light
+        segments_list, info = model.transcribe(video, beam_size=1)
+        segments = [{"start": s.start, "end": s.end, "text": s.text} for s in segments_list]
+        lang = info.language
         caption_lang = "English" if lang == "en" else "Hinglish"
         srt = f"{workdir}/caps.srt"
         with open(srt, "w", encoding="utf-8") as f:
-            for i, seg in enumerate(result["segments"]):
+            for i, seg in enumerate(segments):
                 def fmt(t):
                     h=int(t//3600); m=int((t%3600)//60); s=int(t%60); ms=int((t%1)*1000)
                     return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
@@ -210,7 +200,7 @@ def process_job(job_id, url, content_type, ratio, caption_style, fit_mode, num_c
             JOBS[job_id] = {"status": f"✅ DONE! {len(outputs)} Clips (16:9)", "files": outputs, "report": ""}
             return
         JOBS[job_id]["status"] = f"✂️ 3/3 Cutting {num_clips} Clips - PeakCut Hooks + OpusClip Virality + ClipDHLip Loop..."
-        picked_info = pick_smart_clips(result["segments"], duration, int(num_clips), int(clip_len))
+        picked_info = pick_smart_clips(segments, duration, int(num_clips), int(clip_len))
         vf = get_vf(content_type, ratio, fit_mode, srt, caption_style)
         report_lines = [f"🔥 DURBAR CLIPPER REPORT - PeakCut + OpusClip + ClipDHLip + Clipie\n", f"Total: {len(picked_info)} Clips | {content_type} | {ratio} | {caption_style} | {caption_lang}\n", "--- POST IN THIS ORDER (Highest Score First) ---\n"]
         for i, (start, info) in enumerate(picked_info):
@@ -218,7 +208,6 @@ def process_job(job_id, url, content_type, ratio, caption_style, fit_mode, num_c
             if start > duration - 70:
                 start = int(duration - 70)
             clean_type = content_type.split(" ")[1] if " " in content_type else "IRL"
-            # Rename file with Virality Score - OpusClip style
             out = f"{workdir}/Durbar_{info['score']:03d}_{clean_type}_Clip{i+1:02d}.mp4"
             run(f'ffmpeg -y -ss {start} -i "{video}" -t {clip_len} -vf "{vf}" -c:a aac -shortest "{out}"')
             if os.path.exists(out):
